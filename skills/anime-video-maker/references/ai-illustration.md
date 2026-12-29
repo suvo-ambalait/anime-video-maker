@@ -2,16 +2,31 @@
 
 Use this when the person wants the look of a finished anime key visual: painted hair, glowing water or fire, soft light on the skin. Code cannot draw that; an image model can. Say plainly that these pictures are AI-generated, and which model and service made them. Never claim that Claude drew them.
 
-## Three free routes
+## Free routes
 | Route | Needs | Quality | Notes |
 |---|---|---|---|
 | 1. Free web API: `scripts/free_image.py` | Internet only | Good | Fastest to try. A third-party service: limits, models and terms change, and the prompt is sent to their server. Tell the person before the first call |
 | 2. Google Colab notebook: `notebooks/anime_sdxl_colab.ipynb` | A Google account | Best | Free GPU time is limited and changes; check it first. Runs anime SDXL models |
-| 3. Own computer | NVIDIA GPU, 8 GB+ VRAM | Best | ComfyUI (github.com/Comfy-Org/ComfyUI) with the same models |
+| 3. Own computer, any (CPU is enough): `scripts/local_image.py` | 16 GB RAM, about 5 GB disk | Very good | Free and offline after one download. SD 1.5 anime model Counterfeit-V2.5 with LCM-LoRA: about 1-3 min per picture on a laptop CPU |
+| 4. Own computer with a GPU | NVIDIA GPU, 8 GB+ VRAM | Best | ComfyUI (github.com/Comfy-Org/ComfyUI) with SDXL anime models |
 
 Models for anime (check each model card for the current version and licence before commercial use):
 - Animagine XL 4.0: `cagliostrolab/animagine-xl-4.0` on Hugging Face
 - Illustrious XL and NoobAI-XL: anime SDXL models with their own licences
+
+## Route 3: on this computer (default when the person wants pictures now and has no GPU)
+Ask once before installing: it downloads about 5 GB. Put everything on a disk with room.
+```bash
+python3 -m venv /big/disk/anime-ai/venv && source /big/disk/anime-ai/venv/bin/activate   # Windows: venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install diffusers transformers accelerate peft safetensors pillow rembg onnxruntime
+export HF_HOME=/big/disk/anime-ai/hf-cache U2NET_HOME=/big/disk/anime-ai/u2net
+python SKILL/scripts/local_image.py "1girl, solo, ..." out.png --cut      # out.png and out_cut.png
+python SKILL/scripts/local_image.py shots.json - --cut                    # several pictures, model loaded once
+```
+Prompts for this model work best as short tags: `1girl, solo, long red-brown hair, amber eyes, knit sweater, by a window, autumn, warm sunlight, upper body`. The script adds quality and negative tags. 512x896 with `--hires 1.6` suits 9:16.
+
+To turn the pictures into a video: `examples/ai-demo.js` moves the camera, separates the character from the background (the `_cut.png`), adds rim light, particles and bloom, and puts a title on the last shot. Write in the title or caption that the pictures are AI-generated.
 
 ## Route 1: free API
 ```bash

@@ -9,7 +9,7 @@ Make 2D anime-style videos in code: characters, scenes, lip movement, music and 
 ## What it does
 - 12 ready characters and sets: street, bedroom, kitchen, phone call, group chat
 - Cinematic anime key-visual look in code: glowing moon and sun, cel clouds, rim light, bloom, big anime eyes (`references/poster-design.md`)
-- Fully painted anime pictures with free AI models: a free web API script and a Google Colab notebook (`references/ai-illustration.md`)
+- Fully painted anime pictures with free AI models, even on a laptop with no GPU (`scripts/local_image.py`), a free web API script and a Google Colab notebook (`references/ai-illustration.md`)
 - Lips that follow the loudness of any voice recording
 - Music from real instrument samples, mixed under the voice
 - 16:9 and 9:16, 1080p
