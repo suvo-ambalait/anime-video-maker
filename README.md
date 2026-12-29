@@ -13,31 +13,47 @@ Make 2D anime-style videos in code: characters, scenes, lip movement, music and 
 - 16:9 and 9:16, 1080p
 - Works as a Claude skill, or by hand from the command line
 
-## Use it as a Claude skill
-Zip this folder (with `SKILL.md` inside) and upload it as a skill in Claude, if your plan or organisation allows custom skills. Then ask: "Make a 30 second anime video about ...".
+## Install in Claude Code (plugin)
+In Claude Code, run:
+
+```
+/plugin install anime-video-maker --marketplace suvo-ambalait/anime-video-maker
+```
+
+On older Claude Code versions, use two steps:
+
+```
+/plugin marketplace add suvo-ambalait/anime-video-maker
+/plugin install anime-video-maker@anime-video-maker
+```
+
+Then ask: "Make a 30 second anime video about ...".
+
+## Use it as a Claude skill (claude.ai)
+Zip the `skills/anime-video-maker` folder (with `SKILL.md` inside) and upload it as a skill in Claude, if your plan or organisation allows custom skills.
 
 ## Use it by hand
 You need Node 18+, Python 3.10+ and ffmpeg.
 
 ```bash
 git clone <this repo> && cd anime-video-maker
-export SKILL=$PWD
+export SKILL=$PWD/skills/anime-video-maker
 mkdir -p ../film && cd ../film && npm init -y && npm i @napi-rs/canvas
 cp $SKILL/examples/reel-demo.js film.js
 node film.js still 1,4,7,10      # pictures to check
 node film.js render film.mp4     # 1080x1920 video, no sound
 ```
 
-Voice, lips, music and subtitles: see [`references/reel.md`](references/reel.md) and [`references/lineart-film.md`](references/lineart-film.md).
+Voice, lips, music and subtitles: see [`reel.md`](skills/anime-video-maker/references/reel.md) and [`lineart-film.md`](skills/anime-video-maker/references/lineart-film.md).
 
 ## Folders
 | Folder | What is in it |
 |---|---|
-| `engine/` | Drawing engine, characters, sets |
-| `scripts/` | Voice, lips, music, subtitles |
-| `examples/` | Films to copy |
-| `references/` | Guides |
-| `fonts/` | Noto Sans Bengali |
+| `skills/anime-video-maker/engine/` | Drawing engine, characters, sets |
+| `.../scripts/` | Voice, lips, music, subtitles |
+| `.../examples/` | Films to copy |
+| `.../references/` | Guides |
+| `.../fonts/` | Noto Sans Bengali |
 
 ## Licences
-Code: MIT, see `LICENSE`. Font: SIL Open Font License, see `fonts/OFL.txt`. Voice models and instrument samples are downloaded when used and keep their own licences; check them before commercial use.
+Code: MIT, see `LICENSE`. Font: SIL Open Font License, see `skills/anime-video-maker/fonts/OFL.txt`. Voice models and instrument samples are downloaded when used and keep their own licences; check them before commercial use.
