@@ -1,5 +1,5 @@
 """Whole film with no GPU and no account: for each shot a first picture, then a real-motion clip from a free Hugging Face Space.
-python free_film.py shots.json [--hours 24]
+python free_film.py shots.json [--hours 24] [--then project.json]   (--then: run assemble.py on it when every clip is done)
 shots.json: [{"characters":{"KAI":"..."}}, {"name":"s1","image":"{KAI}, ...","motion":"what moves","seconds":3.5,"seed":1}, ...]
 A shot may give "from":"file.png" to reuse a picture, or "from":"last:s3" to start where clip s3 ended.
 - Pictures: free Animagine Space first; if its quota is used up, local_image.py on this computer (CPU, no quota) when installed.
@@ -54,3 +54,6 @@ while not all(os.path.exists(f"{s['name']}.mp4") for s in S):
     if todo and LOCAL and time.time() < ready: pic(todo[0], local_only=True)
     else: time.sleep(max(5, min(60, ready - time.time())))
 log('OK all shots')
+if '--then' in args:
+    pj = args[args.index('--then') + 1]; log('joining the film:', pj)
+    r = sp.run([PY, '-X', 'utf8', os.path.join(HERE, 'assemble.py'), pj]); log('film done' if r.returncode == 0 else 'assemble.py failed')
