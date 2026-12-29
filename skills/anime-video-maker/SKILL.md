@@ -19,6 +19,8 @@ Use A unless the person has clips, has a GPU, or asks for AI-model quality. Stat
 **For any character design, choose the style first:**
 - **Clean line art (default):** full body, ink outlines, flat colour, white page. Read `references/lineart-design.md`; engine `engine/lineart.js`, example `examples/lineart-hero.js`.
 - **Sharp neon poster:** only when asked for dark, neon or poster style. Read `references/sharp-design.md`; engine `engine/sharp.js`.
+- **Cinematic anime key visual (code):** when asked for a "real anime" look, lofi, sunset or moon scenes, glow, or sends reference art like that. Big gradient sky, sun or moon, cel clouds, rim light, bloom, big anime eyes. Read `references/poster-design.md`; engine `engine/poster.js`, demo `examples/poster-demo.js` (15 s, three shots) with music `examples/poster-score.py`.
+- **Fully painted AI illustration:** when the person wants painted hair, water or fire effects, or quality code cannot reach. Read `references/ai-illustration.md`: free web API (`scripts/free_image.py`), a Colab notebook (`notebooks/anime_sdxl_colab.ipynb`) or their own GPU. Say that these pictures are AI-generated.
 
 **For a film,** the default is the line-art look: read `references/lineart-film.md`. For a vertical reel, a story with everyday people, or a film made to a recorded voice (ElevenLabs or a phone), read `references/reel.md`. Use `references/engine.md` for the flat neon look with Nila and Ariyan.
 
