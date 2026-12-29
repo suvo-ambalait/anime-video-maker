@@ -1,27 +1,56 @@
-"""Whole film with no GPU of your own: for each shot, a first picture (free_image.py) then a real-motion clip (free_video.py).
-python free_film.py shots.json        shots.json: [{"name":"s1","image":"tags for the first frame","motion":"what moves","seconds":3.5,"seed":1}, ...]
-A shot may give "from":"file.png" instead of "image" to reuse a picture, or "from":"last:s3" to start where clip s3 ended.
-Already-made files are kept, so run it again after a quota stop and it goes on. Then join the clips with assemble.py."""
-import json, os, subprocess as sp, sys
+"""Whole film with no GPU and no account: for each shot a first picture, then a real-motion clip from a free Hugging Face Space.
+python free_film.py shots.json [--hours 24]
+shots.json: [{"characters":{"KAI":"..."}}, {"name":"s1","image":"{KAI}, ...","motion":"what moves","seconds":3.5,"seed":1}, ...]
+A shot may give "from":"file.png" to reuse a picture, or "from":"last:s3" to start where clip s3 ended.
+- Pictures: free Animagine Space first; if its quota is used up, local_image.py on this computer (CPU, no quota) when installed.
+- Clips: when the free GPU quota runs out it waits until the quota has refilled and goes on by itself, up to --hours.
+- Finished files are kept: running it again continues. A free Hugging Face token (HF_TOKEN) only makes it faster."""
+import json, os, re, subprocess as sp, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); PY = sys.executable
 FF = os.environ.get('FFMPEG', 'ffmpeg')
-shots = json.load(open(sys.argv[1], encoding='utf8'))
+args = sys.argv[1:]; hours = float(args[args.index('--hours') + 1]) if '--hours' in args else 24
+shots = json.load(open(args[0], encoding='utf8')); end = time.time() + hours * 3600
 CHAR = {}
-for s in shots:
-    if 'characters' in s: CHAR.update(s['characters'])
-def run(args):
-    r = sp.run([PY, '-X', 'utf8'] + args, capture_output=True, text=True, encoding='utf8')
-    print((r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else r.returncode, flush=True); return r.returncode == 0
-for s in shots:
-    if 'name' not in s: continue
-    n = s['name']; img = s.get('from') or f'{n}.png'; clip = f'{n}.mp4'
+for s in shots: CHAR.update(s.get('characters', {}))
+def log(*a): print(time.strftime('%H:%M'), *a, flush=True)
+def run(a):
+    r = sp.run([PY, '-X', 'utf8'] + a, capture_output=True, text=True, encoding='utf8', errors='replace'); out = (r.stdout + r.stderr).strip()
+    return r.returncode, out
+try: import torch, diffusers; LOCAL = True
+except Exception: LOCAL = False
+S = [s for s in shots if 'name' in s]
+def pic(s, local_only=False):
+    n = s['name']; img = s.get('from') or f'{n}.png'
     if img.startswith('last:'):
         src = img[5:] + '.mp4'; img = f'{n}.png'
+        if not os.path.exists(src): return None
         if not os.path.exists(img): sp.run([FF, '-v', 'error', '-y', '-sseof', '-0.1', '-i', src, '-frames:v', '1', img], check=True)
-    if not os.path.exists(img):
-        p = s['image']
-        for k, v in CHAR.items(): p = p.replace('{' + k + '}', v)
-        if not run([os.path.join(HERE, 'free_image.py'), p, img, '--size', s.get('size', '768x1344'), '--seed', str(s.get('seed', 42))]): sys.exit(f'stopped at {n} (picture)')
-    if not os.path.exists(clip):
-        if not run([os.path.join(HERE, 'free_video.py'), img, s['motion'], clip, '--seconds', str(s.get('seconds', 3.5)), '--seed', str(s.get('seed', 42))]): sys.exit(f'stopped at {n} (clip)')
-print('OK all shots')
+    if os.path.exists(img): return img
+    p = s['image']
+    for k, v in CHAR.items(): p = p.replace('{' + k + '}', v)
+    c = 1
+    if not local_only: c, out = run([os.path.join(HERE, 'free_image.py'), p, img, '--size', s.get('size', '768x1344'), '--seed', str(s.get('seed', 42))])
+    if c and LOCAL:
+        log(n, 'picture: drawing it on this computer (CPU, a few minutes)')
+        w, h = (int(v) for v in s.get('size', '768x1344').split('x')); k = 896 / h
+        c, out = run([os.path.join(HERE, 'local_image.py'), p, img, '--size', f'{int(w*k)//8*8}x896', '--seed', str(s.get('seed', 42)), '--cfg', '1', '--steps', '6', '--hires', '1'])
+    if c: log(n, 'picture failed:', out[-200:]); return None
+    log(n, 'picture OK'); return img
+ready = 0                      # time when the free GPU quota should have refilled
+while not all(os.path.exists(f"{s['name']}.mp4") for s in S):
+    if time.time() > end: sys.exit('out of time; run again later to go on')
+    if time.time() >= ready:
+        for s in S:
+            n = s['name']; clip = f'{n}.mp4'
+            if os.path.exists(clip): continue
+            img = pic(s)
+            if not img: continue
+            c, out = run([os.path.join(HERE, 'free_video.py'), img, s['motion'], clip, '--seconds', str(s.get('seconds', 3.5)), '--seed', str(s.get('seed', 42))])
+            if c == 0: log(n, 'clip OK'); continue
+            m = re.search(r'QUOTA wait=(\d+)', out)
+            if not m: log(n, 'clip failed, trying again later:', out[-200:]); ready = time.time() + 300; break
+            ready = time.time() + int(m[1]); log(n, f'free GPU quota used up: goes on by itself at {time.strftime("%H:%M", time.localtime(ready))}'); break
+    todo = [s for s in S if not os.path.exists(f"{s['name']}.mp4") and not os.path.exists(f"{s['name']}.png") and not s.get('from', '').startswith('last:')]
+    if todo and LOCAL and time.time() < ready: pic(todo[0], local_only=True)
+    else: time.sleep(max(5, min(60, ready - time.time())))
+log('OK all shots')

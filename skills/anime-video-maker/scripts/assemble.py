@@ -8,8 +8,14 @@ W, H = J.get("size", [1280, 720]); FPS = J.get("fps", 24); FONT = J.get("font", 
 REL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 
 def ff(*a): sp.run(["ffmpeg", "-y", "-v", "error", *map(str, a)], check=True)
-def dur(f): return float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)]))
-def has_audio(f): return bool(sp.check_output(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(f)]).strip())
+import shutil as _sh
+def _info(f): return sp.run(["ffmpeg", "-hide_banner", "-i", str(f)], capture_output=True, text=True, errors="replace").stderr
+def dur(f):
+    if _sh.which("ffprobe"): return float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)]))
+    h, m, x = re.search(r"Duration: (\d+):(\d+):([\d.]+)", _info(f)).groups(); return int(h) * 3600 + int(m) * 60 + float(x)
+def has_audio(f):
+    if _sh.which("ffprobe"): return bool(sp.check_output(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(f)]).strip())
+    return "Audio:" in _info(f)
 
 _k = None
 def speak(text, voice, speed, out):

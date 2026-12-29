@@ -35,6 +35,7 @@ def ltx(sp):
 SPACES = {'wan': [('zerogpu-aoti/wan2-2-fp8da-aoti-faster', wan), ('r3gm/wan2-2-fp8da-aoti-preview', wan), ('Lightricks/ltx-video-distilled', ltx)],
           'ltx': [('Lightricks/ltx-video-distilled', ltx), ('zerogpu-aoti/wan2-2-fp8da-aoti-faster', wan)]}
 order = SPACES.get(o.space, [(o.space, wan)])
+quota, wait = False, 0
 for sp, fn in order:
     t = time.time()
     try:
@@ -42,5 +43,9 @@ for sp, fn in order:
         shutil.copy(path, o.out); print('OK', o.out, f'{time.time()-t:.0f}s  (AI-generated on the free Space {sp})'); sys.exit(0)
     except Exception as e:
         m = str(e); print(f'{sp} failed: {m[:300]}', file=sys.stderr)
-        if 'quota' in m.lower(): print('  The free daily GPU quota is used up. Wait (it refills) or set HF_TOKEN from a free Hugging Face account.', file=sys.stderr)
+        if 'quota' in m.lower() or 'limit' in m.lower(): quota = True
+        import re; w = re.search(r'Try again in (\d+):(\d+):(\d+)', m)
+        if w: wait = max(wait, int(w[1]) * 3600 + int(w[2]) * 60 + int(w[3]))
+if quota:
+    print(f'QUOTA wait={max(wait, 300)}  (the free GPU quota refills over time; free_film.py waits and goes on by itself)', file=sys.stderr); sys.exit(3)
 sys.exit('FAILED: no free Space could make the clip now. Try again later, or use notebooks/anime_sdxl_colab.ipynb')
