@@ -1,6 +1,6 @@
 {
   "name": "anime-video-maker",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Make anime-style videos and characters for free, with no GPU. Draws, voices, scores and subtitles a finished MP4 in code, or writes Wan and AniSora prompts and joins the clips.",
   "author": { "name": "suvo-ambalait" },
   "homepage": "https://github.com/suvo-ambalait/anime-video-maker",

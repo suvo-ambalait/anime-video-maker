@@ -14,6 +14,19 @@ Models for anime (check each model card for the current version and licence befo
 - Animagine XL 4.0: `cagliostrolab/animagine-xl-4.0` on Hugging Face
 - Illustrious XL and NoobAI-XL: anime SDXL models with their own licences
 
+## Real motion with no GPU: free Hugging Face Spaces (best for video)
+Free Spaces on Hugging Face run Wan 2.2 image-to-video, LTX-Video and Animagine XL 4.0 on their own GPUs. This computer only sends the picture and prompt and saves the result, so it works on any laptop.
+```bash
+pip install gradio_client
+python SKILL/scripts/free_image.py "1girl, solo, ..." first.png --size 768x1344      # Animagine XL 4.0, about 30-60 s
+python SKILL/scripts/free_video.py first.png "she draws her katana and slashes" clip.mp4   # Wan 2.2, 3.5 s clip, about 1 min
+python SKILL/scripts/free_film.py shots.json      # every shot of a film: picture, then clip; run again to go on
+```
+- Without an account the daily quota is tiny (about one clip). Ask the person to make a free account at huggingface.co, create a token with read access (Settings > Access Tokens) and set it themselves: `setx HF_TOKEN hf_...` on Windows, `export HF_TOKEN=hf_...` elsewhere. Never ask them to paste the token into the chat. The quota refills over a day; a 30 s film of 9 clips may take more than one day on a free account. `free_film.py` keeps finished shots, so just run it again.
+- One action per clip, 3-4 s each, cut on the action. In `shots.json`, `"characters": {"KAI": "..."}` defines a character sheet once and `{KAI}` pastes it in; `"from": "last:s3"` starts a shot from the last frame of s3 for continuity.
+- Join the clips with `scripts/assemble.py` (fades, subtitles, sound) and use `examples/fight-score.py` as a model for music with hits on the action.
+- Spaces can change their inputs or go offline. If every Space fails, say so and offer Colab or the CPU route for pictures.
+
 ## Route 3: on this computer (default when the person wants pictures now and has no GPU)
 Ask once before installing: it downloads about 5 GB. Put everything on a disk with room.
 ```bash

@@ -1,27 +1,40 @@
-"""Make one anime picture with a free web image API (no key). The prompt is sent to a third-party server.
-python3 free_image.py "prompt" out.png [--size 832x1216] [--seed 42] [--model flux]
-Set FREE_IMAGE_URL to use another endpoint that takes the same {prompt}?width=&height=&seed= form."""
-import argparse, os, sys, urllib.parse, urllib.request
-
-BASE = os.environ.get('FREE_IMAGE_URL', 'https://image.pollinations.ai/prompt/')
-STYLE = ', anime key visual, clean line art, cel shading, detailed painted background, masterpiece, best quality'
-NEG = 'lowres, bad anatomy, bad hands, extra fingers, deformed face, blurry, text, watermark, 3d, photorealistic'
-
+"""One anime picture with no GPU of your own. First tries the free Animagine XL 4.0 Hugging Face Space (pip install gradio_client),
+then a free web API. The prompt is sent to that service. Pictures are AI-generated.
+python3 free_image.py "1girl, solo, ..." out.png [--size 832x1216] [--seed 42]
+Danbooru-style tags work best. A free Hugging Face account (HF_TOKEN) gives a larger daily quota."""
+import argparse, os, shutil, sys, urllib.parse, urllib.request
 a = argparse.ArgumentParser()
 a.add_argument('prompt'); a.add_argument('out')
 a.add_argument('--size', default='832x1216'); a.add_argument('--seed', type=int, default=42)
-a.add_argument('--model', default='flux'); a.add_argument('--raw', action='store_true', help='do not add the anime style words')
+a.add_argument('--neg', default='')
 o = a.parse_args()
-w, h = o.size.lower().split('x')
-q = urllib.parse.urlencode({'width': w, 'height': h, 'seed': o.seed, 'model': o.model, 'nologo': 'true', 'negative': NEG})
-url = BASE + urllib.parse.quote(o.prompt + ('' if o.raw else STYLE)) + '?' + q
-req = urllib.request.Request(url, headers={'User-Agent': 'anime-video-maker/1.1'})
-try:
+w, h = (int(v) for v in o.size.lower().split('x'))
+NEG = 'lowres, bad anatomy, bad hands, extra fingers, missing fingers, extra limbs, deformed face, blurry, jpeg artifacts, text, watermark, signature, 3d, photorealistic, ' + o.neg
+
+def space():
+    from gradio_client import Client
+    tok = os.environ.get('HF_TOKEN')
+    try: c = Client('Asahina2K/animagine-xl-4.0', token=tok, verbose=False)
+    except TypeError: c = Client('Asahina2K/animagine-xl-4.0', hf_token=tok, verbose=False)
+    r = c.predict(prompt=o.prompt, negative_prompt=NEG, seed=o.seed, custom_width=w, custom_height=h, guidance_scale=5, num_inference_steps=28,
+                  sampler='Euler a', aspect_ratio_selector='Custom', style_selector='(None)', use_upscaler=False, upscaler_strength=.55,
+                  upscale_by=1.5, add_quality_tags=True, api_name='/generate')
+    x = r[0] if isinstance(r, (list, tuple)) else r
+    if isinstance(x, list): x = x[0]
+    if isinstance(x, dict): x = x.get('image') or x.get('path') or x
+    if isinstance(x, dict): x = x.get('path')
+    shutil.copy(x, o.out); return 'Animagine XL 4.0 (free Hugging Face Space)'
+
+def web():
+    base = os.environ.get('FREE_IMAGE_URL', 'https://image.pollinations.ai/prompt/')
+    q = urllib.parse.urlencode({'width': w, 'height': h, 'seed': o.seed, 'nologo': 'true', 'negative': NEG})
+    req = urllib.request.Request(base + urllib.parse.quote(o.prompt + ', anime key visual, cel shading') + '?' + q, headers={'User-Agent': 'anime-video-maker'})
     with urllib.request.urlopen(req, timeout=180) as r:
-        kind, data = r.headers.get('Content-Type', ''), r.read()
-except Exception as e:
-    sys.exit(f'FAILED: the free image service did not answer ({e}). Try again later, or use notebooks/anime_sdxl_colab.ipynb')
-if not kind.startswith('image/'):
-    sys.exit(f'FAILED: got {kind or "no type"} instead of a picture: {data[:200]!r}')
-open(o.out, 'wb').write(data)
-print('OK', o.out, len(data) // 1024, 'KB  (AI-generated with', o.model, 'via', urllib.parse.urlparse(BASE).netloc + ')')
+        if not r.headers.get('Content-Type', '').startswith('image/'): raise RuntimeError('no picture returned')
+        open(o.out, 'wb').write(r.read())
+    return urllib.parse.urlparse(base).netloc
+
+for fn in (space, web):
+    try: print('OK', o.out, '(AI-generated with', fn() + ')'); sys.exit(0)
+    except Exception as e: print(fn.__name__, 'failed:', str(e)[:300], file=sys.stderr)
+sys.exit('FAILED: no free service answered. Try later, use scripts/local_image.py (CPU) or notebooks/anime_sdxl_colab.ipynb')

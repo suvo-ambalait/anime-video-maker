@@ -13,6 +13,7 @@ Make 2D anime-style videos in code: characters, scenes, lip movement, music and 
 - Lips that follow the loudness of any voice recording
 - Music from real instrument samples, mixed under the voice
 - 16:9 and 9:16, 1080p
+- Real-motion anime clips (fights, running, wind) with no GPU of your own, through free Hugging Face Spaces (Wan 2.2, LTX-Video, Animagine XL): `scripts/free_film.py`
 - Works as a Claude skill, or by hand from the command line
 
 ## Install in Claude Code (plugin)

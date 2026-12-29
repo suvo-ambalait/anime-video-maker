@@ -6,7 +6,7 @@
       "name": "anime-video-maker",
       "source": "./",
       "description": "Make anime-style videos and characters for free, with no GPU. Draws, voices, scores and subtitles a finished MP4 in code.",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "license": "MIT"
     }
   ]
